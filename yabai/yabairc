@@ -1,0 +1,43 @@
+#!/bin/bash
+# DOOM rice yabai config
+
+yabai -m signal --add event=dock_did_restart action="sudo yabai --load-sa"
+sudo yabai --load-sa
+
+yabai -m config layout bsp
+
+yabai -m config top_padding    10
+yabai -m config bottom_padding 10
+yabai -m config left_padding   10
+yabai -m config right_padding  10
+yabai -m config window_gap     10
+
+yabai -m config auto_balance off
+
+yabai -m config mouse_modifier fn
+yabai -m config mouse_action1 move
+yabai -m config mouse_action2 resize
+yabai -m config focus_follows_mouse autoraise
+yabai -m config mouse_follows_focus off
+
+yabai -m config window_shadow off
+yabai -m config skip_window_focus_animation off
+
+# Exceptions to tiling
+yabai -m rule --add app="^System Settings$" manage=off
+yabai -m rule --add app="^Raycast$" manage=off
+yabai -m rule --add app="^java$" manage=off
+yabai -m rule --add app="^Claude$" manage=off
+
+# Reserve space for the bar
+GEOM="$HOME/.config/sketchybar/gen/geometry.env"
+CONF="$HOME/.config/sketchybar/doom.conf"
+BAR_H=180
+[ -f "$GEOM" ] && BAR_H="$(sed -n 's/^BAR_H_PT=//p' "$GEOM")"
+POS="$(sed -n 's/^DOOM_POSITION=\([a-z]*\).*/\1/p' "$CONF" 2>/dev/null)"
+DISP="$(sed -n 's/^DOOM_DISPLAY=\([a-z]*\).*/\1/p' "$CONF" 2>/dev/null)"
+if [ "${POS:-bottom}" = "top" ]; then
+  yabai -m config external_bar "${DISP:-main}:$BAR_H:0"
+else
+  yabai -m config external_bar "${DISP:-main}:0:$BAR_H"
+fi

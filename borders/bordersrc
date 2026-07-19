@@ -1,0 +1,12 @@
+#!/bin/bash
+# DOOM rice jankyborders config.
+
+options=(
+  style=round
+  width=6.0
+  hidpi=on
+  active_color=0xffbf0000
+  inactive_color=0xff3f3f3f
+)
+
+borders "${options[@]}"

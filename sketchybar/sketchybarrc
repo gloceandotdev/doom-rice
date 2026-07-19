@@ -1,0 +1,74 @@
+#!/bin/bash
+# DOOM status bar for sketchybar
+
+source "$(dirname "$0")/helpers/env.sh"
+PLUGIN_DIR="$DOOM_DIR/plugins"
+
+"$PY" "$RENDER" ensure >/dev/null
+source "$GEN/geometry.env"
+
+if command -v yabai >/dev/null 2>&1; then
+  if [ "${DOOM_POSITION:-bottom}" = "top" ]; then
+    yabai -m config external_bar "${DOOM_DISPLAY:-main}:$BAR_H_PT:0" 2>/dev/null
+  else
+    yabai -m config external_bar "${DOOM_DISPLAY:-main}:0:$BAR_H_PT" 2>/dev/null
+  fi
+fi
+
+sketchybar --bar position="${DOOM_POSITION:-bottom}" \
+                 height="$BAR_H_PT" \
+                 color=0xff000000 \
+                 display="${DOOM_DISPLAY:-main}" \
+                 blur_radius=0 \
+                 padding_left=0 \
+                 padding_right=0
+
+sketchybar --default width=0 \
+                     padding_left=0 \
+                     padding_right=0 \
+                     icon.drawing=off \
+                     label.drawing=off \
+                     background.drawing=on \
+                     background.color=0x00000000 \
+                     background.image.scale="$IMG_SCALE"
+
+sketchybar --add item doom.bg left \
+           --set doom.bg background.image="$GEN/bg.png"
+
+sketchybar --add item doom.vol left \
+           --set doom.vol script="$PLUGIN_DIR/volume.sh" update_freq=60 \
+           --subscribe doom.vol volume_change
+
+sketchybar --add item doom.bat left \
+           --set doom.bat script="$PLUGIN_DIR/battery.sh" update_freq=30 \
+           --subscribe doom.bat power_source_change system_woke
+
+sketchybar --add item doom.time left \
+           --set doom.time script="$PLUGIN_DIR/time.sh" update_freq=20
+
+sketchybar --add item doom.space left \
+           --set doom.space background.image="$GEN/space/space_0.png"
+
+sketchybar --add item doom.keys left \
+           --set doom.keys script="$PLUGIN_DIR/keys.sh" update_freq=30
+
+sketchybar --add item doom.stats left \
+           --set doom.stats script="$PLUGIN_DIR/stats.sh" update_freq=3
+
+sketchybar --add item doom.face left \
+           --set doom.face background.image="$GEN/faces/STFST00.png"
+
+for sid in 1 2 3 4 5 6 7 8 9 10; do
+  sketchybar --add space doom.sc.$sid left \
+             --set doom.sc.$sid space=$sid drawing=off \
+                   script="$PLUGIN_DIR/space.sh"
+done
+
+sketchybar --add item doom.display left \
+           --set doom.display drawing=off script="$PLUGIN_DIR/display.sh" \
+           --subscribe doom.display display_change
+
+nohup "$PLUGIN_DIR/face_daemon.sh" >/dev/null 2>&1 &
+disown
+
+sketchybar --update
