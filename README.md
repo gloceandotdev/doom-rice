@@ -38,4 +38,5 @@ Requires `python3` with [Pillow](https://pypi.org/project/pillow/) and `jq`.
 ./uninstall.sh   # removes the symlinks, restores the backups
 ```
 
-Sprite assets belong to id Software, extracted from the shareware version of DOOM.
+Everything here is [MIT](LICENSE), except the sprite assets. Those belong to
+id Software, extracted from the shareware version of DOOM.
