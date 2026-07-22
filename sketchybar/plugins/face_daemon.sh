@@ -6,8 +6,12 @@
 #   plugging in  -> evil grin for 2s (ST_EVILGRINCOUNT = 2*TICRATE)
 #   drop >= 20   -> ouch face (ST_MUCHPAIN = 20)
 #   <= 2% + battery -> dead
+# Resting face (no override active) depends on DOOM_FACE_MODE in doom.conf:
+#   game: glances around randomly, like the real game (default)
+#   follow: turns his head toward the mouse cursor, like xeyes (see mouse_dir.py)
 . "$(dirname "$0")/../helpers/env.sh"
 PIDFILE="$GEN/state/face_daemon.pid"
+FACE_MODE="${DOOM_FACE_MODE:-game}"
 
 mkdir -p "$GEN/state"
 if [ -f "$PIDFILE" ]; then
@@ -15,6 +19,14 @@ if [ -f "$PIDFILE" ]; then
   [ -n "$oldpid" ] && kill "$oldpid" 2>/dev/null
 fi
 echo $$ > "$PIDFILE"
+
+MOUSE_PID=""
+trap '[ -n "$MOUSE_PID" ] && kill "$MOUSE_PID" 2>/dev/null' EXIT
+if [ "$FACE_MODE" = "follow" ]; then
+  echo C > "$GEN/state/mouse_dir"
+  "$PY" "$(dirname "$0")/mouse_dir.py" "${DOOM_POSITION:-bottom}" &
+  MOUSE_PID=$!
+fi
 
 refresh_pmset() {
   local batt p
@@ -41,6 +53,13 @@ pain_level() {
   elif [ "$pct" -ge 40 ]; then pain=2
   elif [ "$pct" -ge 20 ]; then pain=3
   else pain=4; fi
+}
+
+set_face() {
+  if [ "$1" != "$last_frame" ]; then
+    sketchybar --set doom.face background.image="$GEN/faces/$1.png"
+    last_frame=$1
+  fi
 }
 
 pct=100 ; chg=0
@@ -76,24 +95,27 @@ while :; do
 
   pain_level
   if [ "$pct" -le 2 ] && [ "$chg" -eq 0 ]; then
-    frame="STFDEAD0"
+    set_face "STFDEAD0"; sleep 0.5
   elif [ "$grin_left" -gt 0 ]; then
-    frame="STFEVL$pain"
-    grin_left=$((grin_left - 1))
+    set_face "STFEVL$pain"; grin_left=$((grin_left - 1)); sleep 0.5
   elif [ "$ouch_left" -gt 0 ]; then
-    frame="STFOUCH$pain"
-    ouch_left=$((ouch_left - 1))
+    set_face "STFOUCH$pain"; ouch_left=$((ouch_left - 1)); sleep 0.5
   elif [ "$chg" -eq 1 ]; then
-    frame="STFGOD0"
+    set_face "STFGOD0"; sleep 0.5
+  elif [ "$FACE_MODE" = "follow" ]; then
+    for _ in 1 2 3 4 5; do
+      case "$(cat "$GEN/state/mouse_dir" 2>/dev/null)" in
+        LL) set_face "STFTL${pain}0" ;;   # far left
+        L)  set_face "STFST${pain}2" ;;   # glance left
+        R)  set_face "STFST${pain}0" ;;   # glance righ
+        RR) set_face "STFTR${pain}0" ;;   # far right
+        *)  set_face "STFST${pain}1" ;;   # straight
+      esac
+      sleep 0.1
+    done
   else
-    frame="STFST$pain$((RANDOM % 3))"
-  fi
-
-  if [ "$frame" != "$last_frame" ]; then
-    sketchybar --set doom.face background.image="$GEN/faces/$frame.png"
-    last_frame=$frame
+    set_face "STFST$pain$((RANDOM % 3))"; sleep 0.5
   fi
 
   tick=$((tick + 1))
-  sleep 0.5
 done

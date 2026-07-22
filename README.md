@@ -27,7 +27,11 @@ The face is a port of `ST_updateFaceWidget`: battery = health, charging =
 god mode, plugging in = evil grin, a 20-point drop = ouch, ≤2% = dead.
 Keycards light up for Bluetooth (blue), wired LAN (yellow) and VPN (red).
 
-Bar position and clock format are set in `sketchybar/doom.conf`
+By default the face glances around at random like the game does. Set
+`DOOM_FACE_MODE=follow` in doom.donf to make him turn his head toward
+the mouse cursor instead, like xeyes.
+
+Bar position, display, clock format and face mode are set in `sketchybar/doom.conf`
 
 ## Installation
 
